@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DET Booster – Learn English fast</title>
+  <meta name="description" content="Learn English fast and prepare for the Duolingo English Test: spaced repetition, shadowing, real DET task formats, stories and progress tracking.">
+  <meta name="theme-color" content="#6c3cf0">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DET Booster">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/home" aria-label="Home"><span class="logo">🚀</span><span class="brand-name">DET Booster</span></a>
+    <div class="chips">
+      <span class="chip" id="h-streak" title="Streak / Série">🔥 0</span>
+      <span class="chip" id="h-xp" title="Level / Niveau">⭐ 1</span>
+      <span class="chip" id="h-score" title="Estimated DET score / Score estimé">🎯 —</span>
+      <a class="chip gear" href="#/settings" data-nav="settings" aria-label="Settings">⚙️</a>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Main">
+    <a href="#/home" data-nav="home"><span>🏠</span><small>Home</small></a>
+    <a href="#/cards" data-nav="cards"><span>🃏</span><small>Words</small></a>
+    <a href="#/speak" data-nav="speak"><span>🎙️</span><small>Speak</small></a>
+    <a href="#/det" data-nav="det"><span>🎯</span><small>DET</small></a>
+    <a href="#/stories" data-nav="stories"><span>📖</span><small>Stories</small></a>
+    <a href="#/stats" data-nav="stats"><span>📊</span><small>Stats</small></a>
+  </nav>
+
+  <main id="view" class="view" tabindex="-1">
+    <div class="card"><p>Loading… <noscript>Please enable JavaScript.</noscript></p></div>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <button class="sheet-close" data-close aria-label="Close">✕</button>
+      <div class="sheet-body"></div>
+    </div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="js/data/vocab.js"></script>
+  <script src="js/data/content.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
