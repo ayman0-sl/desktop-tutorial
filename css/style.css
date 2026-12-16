@@ -84,9 +84,10 @@ body.no-fr .fr { display: none !important; }
 .view { max-width: 860px; margin: 0 auto; padding: 14px; outline: none; }
 
 @media (min-width: 900px) {
-  body { padding-bottom: 0; padding-left: 110px; }
+  body { padding-bottom: 0; }
+  .view { margin-left: max(110px, calc((100vw - 860px) / 2)); margin-right: auto; }
   .nav {
-    top: 64px; bottom: 0; right: auto; width: 100px;
+    top: 58px; bottom: 0; right: auto; width: 100px;
     grid-template-columns: 1fr; grid-auto-rows: 74px; align-content: start;
     border-top: 0; border-right: 2px solid var(--line); padding-top: 14px;
   }

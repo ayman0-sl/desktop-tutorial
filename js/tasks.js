@@ -101,30 +101,39 @@
     container.appendChild(wrap);
     const btn = wrap.querySelector('[data-rec]');
     const audio = wrap.querySelector('audio');
-    let rec = null;
-    App.onCleanup(() => { if (rec) rec.stop(); });
+    let rec = null, pending = false, cancelled = false;
+    App.onCleanup(() => { cancelled = true; if (rec) rec.stop(); rec = null; });
     btn.addEventListener('click', async () => {
+      if (pending) return;
       if (rec) {
         const r = rec; rec = null;
         const url = await r.stop();
+        if (cancelled) return;
         btn.innerHTML = '⏺ ' + U.tr('Record again', 'Réenregistrer');
         btn.classList.remove('rec-on');
         if (url) { audio.src = url; audio.hidden = false; }
         return;
       }
+      pending = true;
       try {
-        rec = await App.Speech.record();
+        const r = await App.Speech.record();
+        if (cancelled || !btn.isConnected) { r.stop(); return; }
+        rec = r;
         btn.innerHTML = '⏹ ' + U.tr('Stop', 'Arrêter');
         btn.classList.add('rec-on');
       } catch (e) {
         App.toast('🎙️ Microphone not available — micro indisponible.', 'warn');
-      }
+      } finally { pending = false; }
     });
   }
 
   /* Speaking engine shared by "Speak about the photo" and "Read then speak". */
-  function speakingTask(el, ctx, meta, topHTML, model, target) {
-    el.innerHTML = frame(meta, U.tr('Prepare for 20 seconds, then speak for 30 to 90 seconds.', 'Prépare-toi 20 secondes, puis parle 30 à 90 secondes.'),
+  function speakingTask(el, ctx, meta, topHTML, model, target, prep, maxSec) {
+    prep = prep || 20;
+    maxSec = maxSec || 90;
+    const minTxt = maxSec >= 180 ? '1 to 3 minutes' : '30 to 90 seconds';
+    const minFr = maxSec >= 180 ? '1 à 3 minutes' : '30 à 90 secondes';
+    el.innerHTML = frame(meta, U.tr('Prepare for ' + prep + ' seconds, then speak for ' + minTxt + '.', 'Prépare-toi ' + prep + ' secondes, puis parle ' + minFr + '.'),
       topHTML +
       '<div class="speak-zone"><p class="phase" data-phase>' + U.tr('⏳ Preparation time', 'Temps de préparation') + '</p>' +
       '<button class="btn primary big" data-go>🎙️ ' + U.tr('Start speaking', 'Commencer à parler') + '</button>' +
@@ -133,7 +142,7 @@
     const go = el.querySelector('[data-go]');
     const trEl = el.querySelector('[data-tr]');
     const phase = el.querySelector('[data-phase]');
-    let tm = timer(tEl, 20, start);
+    let tm = timer(tEl, prep, start);
     let ctl = null, started = false, done = false, startAt = 0, text = '';
 
     App.onCleanup(() => { if (ctl) ctl.abort(); });
@@ -146,7 +155,7 @@
       startAt = Date.now();
       if (!App.Speech.hasSR) {
         go.hidden = true;
-        tm = timer(tEl, 90, () => {});
+        tm = timer(tEl, maxSec, () => {});
         recorderWidget(el.querySelector('[data-alt]'));
         const se = document.createElement('div');
         el.querySelector('[data-alt]').appendChild(se);
@@ -161,23 +170,39 @@
         onInterim: (t) => { text = t; trEl.textContent = t || '…'; },
         onEnd: (t) => { text = t || text; if (started && !done) analyse(); }
       });
-      if (!ctl) { App.toast('Speech recognition failed to start.', 'warn'); }
-      tm = timer(tEl, 90, stopSpeaking);
+      if (!ctl) {
+        // Recognition could not start: fall back to recording + self evaluation.
+        go.hidden = true;
+        trEl.hidden = true;
+        tm = timer(tEl, maxSec, () => {});
+        recorderWidget(el.querySelector('[data-alt]'));
+        const se = document.createElement('div');
+        el.querySelector('[data-alt]').appendChild(se);
+        selfEval(se, (acc) => { tm.stop(); end(acc, null); });
+        return;
+      }
+      tm = timer(tEl, maxSec, stopSpeaking);
     }
     function stopSpeaking() {
       if (done) return;
       tm.stop();
       go.disabled = true;
-      if (ctl) ctl.stop(); else analyse();
+      if (ctl) {
+        ctl.stop();
+        // Safety net: some browsers never fire the end event after stop().
+        const safety = setTimeout(() => { if (!done && el.isConnected) analyse(); }, 3000);
+        App.onCleanup(() => clearTimeout(safety));
+      } else analyse();
     }
     function analyse() {
+      if (done || !el.isConnected) return;
       const secs = Math.max(1, (Date.now() - startAt) / 1000);
       const an = App.Analyze.speaking(text, secs, target);
       trEl.textContent = text || '(nothing recognised — rien reconnu)';
       end(an.score, an);
     }
     function end(acc, an) {
-      if (done) return;
+      if (done || !el.isConnected) return;
       done = true;
       go.hidden = true;
       phase.innerHTML = U.tr('✅ Finished', 'Terminé');
@@ -331,7 +356,7 @@
       const s = pickLevel('lt', D.SENTENCES, ctx.level);
       let plays = 3;
       el.innerHTML = frame(T.lt, U.tr('Listen and type exactly what you hear. You can play it 3 times.', 'Écoute et écris exactement ce que tu entends. 3 écoutes maximum.'),
-        '<div class="row center"><button class="btn primary big" data-play>▶️ Play (<span data-left>3</span>)</button><button class="btn" data-slow>🐢 Slow</button></div>' +
+        '<div class="row center"><button class="btn primary big" data-play>▶️ Play (<span data-left>3</span>)</button><button class="btn" data-slow>🐢 Slow<span class="fr">practice only / entraînement</span></button></div>' +
         '<input class="answer-line" type="text" placeholder="Type what you hear…" autocomplete="off" autocapitalize="sentences" spellcheck="false">' +
         '<div class="row end"><button class="btn primary" data-submit>' + U.tr('Submit', 'Valider') + '</button></div><div data-fb></div>');
       const left = el.querySelector('[data-left]');
@@ -393,19 +418,28 @@
         selfEval(se, (acc) => { if (done) return; done = true; tm.stop(); showModel(); finish(el, ctx, T.ra, acc, ':self'); });
         return;
       }
-      el.querySelector('[data-timer]').textContent = '⏱ 0:20';
+      // Like the real test: 20 seconds in total, starting now.
+      tm = timer(el.querySelector('[data-timer]'), 20, () => {
+        if (ctl) { ctl.stop(); return; }
+        if (done) return;
+        done = true;
+        mic.hidden = true;
+        App.toast("⏱ Time's up — temps écoulé !", 'warn');
+        showModel();
+        finish(el, ctx, T.ra, 0);
+      });
       mic.addEventListener('click', () => {
+        if (done) return;
         if (ctl) { ctl.stop(); return; }
         mic.innerHTML = '⏹ ' + U.tr('Stop', 'Arrêter');
         mic.classList.add('rec-on');
         trEl.hidden = false;
         trEl.textContent = '…';
-        tm = timer(el.querySelector('[data-timer]'), 20, () => { if (ctl) ctl.stop(); });
         ctl = App.Speech.listen({
           continuous: true,
           onInterim: (t) => { text = t; trEl.textContent = t; },
           onEnd: (t) => {
-            if (done) return;
+            if (done || !el.isConnected) return;
             done = true;
             if (tm) tm.stop();
             text = t || text;
@@ -417,7 +451,10 @@
             finish(el, ctx, T.ra, r.acc);
           }
         });
-        if (!ctl) { mic.innerHTML = '🎙️ Start'; mic.classList.remove('rec-on'); }
+        if (!ctl) {
+          mic.innerHTML = '🎙️ ' + U.tr('Start', 'Commencer');
+          mic.classList.remove('rec-on');
+        }
       });
     }
   };
@@ -471,7 +508,7 @@
   };
 
   T.ir = {
-    id: 'ir', icon: '📰', name: 'Interactive Reading', fr: 'Lecture interactive', time: '6 min', skills: ['reading'],
+    id: 'ir', icon: '📰', name: 'Interactive Reading (simplified)', fr: 'Lecture interactive (simplifiée)', time: '7 min', skills: ['reading'],
     desc: 'Read a passage and answer questions.', descFr: 'Lis un texte et réponds aux questions.',
     run(el, ctx) {
       const r = pickLevel('ir', D.READINGS, ctx.level);
@@ -482,7 +519,7 @@
         '<div class="row end"><button class="btn primary" data-submit>' + U.tr('Submit', 'Valider') + '</button></div>');
       el.querySelector('[data-say]').addEventListener('click', () => App.Speech.speak(r.text));
       let done = false;
-      const tm = timer(el.querySelector('[data-timer]'), 360, submit);
+      const tm = timer(el.querySelector('[data-timer]'), 420, submit);
       el.querySelector('[data-submit]').addEventListener('click', submit);
       function submit() {
         if (done) return;
@@ -504,5 +541,29 @@
     }
   };
 
-  App.TASK_ORDER = ['rs', 'fib', 'lt', 'ra', 'wp', 'sp', 'ir', 'rw', 'rsp'];
+  T.ws = {
+    id: 'ws', icon: '📝', name: 'Writing Sample', fr: 'Échantillon écrit', time: '5 min', skills: ['writing'],
+    desc: 'Longer essay, like the end of the real test.', descFr: 'Rédaction plus longue, comme à la fin du vrai test.',
+    run(el, ctx) {
+      const p = pickLevel('ws', D.PROMPTS, ctx.level + 1);
+      writingTask(el, ctx, T.ws,
+        '<div class="prompt"><p><b>' + esc(p.q) + '</b></p><p class="fr">' + esc(p.fr) + '</p>' +
+        '<p class="small muted">Aim for 100+ words: introduction, 2 developed ideas with examples, conclusion. — Vise 100 mots ou plus.</p></div>',
+        300, 100, p.model);
+    }
+  };
+
+  T.ssp = {
+    id: 'ssp', icon: '🎙️', name: 'Speaking Sample', fr: 'Échantillon oral', time: '3-4 min', skills: ['speaking'],
+    desc: 'Speak for 1 to 3 minutes on a topic.', descFr: 'Parle 1 à 3 minutes sur un sujet.',
+    run(el, ctx) {
+      const p = pickLevel('ssp', D.PROMPTS, ctx.level + 1);
+      speakingTask(el, ctx, T.ssp,
+        '<div class="prompt"><p><b>' + esc(p.q) + '</b></p><p class="fr">' + esc(p.fr) + '</p>' +
+        '<ul class="small"><li>Introduce your answer</li><li>Develop 2 ideas with examples</li><li>Conclude</li></ul></div>',
+        p.model, 150, 30, 180);
+    }
+  };
+
+  App.TASK_ORDER = ['rs', 'fib', 'lt', 'ra', 'wp', 'sp', 'ir', 'rw', 'rsp', 'ws', 'ssp'];
 })();

@@ -45,12 +45,12 @@ old|👴|vieux / ancien|This is an old building.
 walk|🚶|marcher|I walk to school.`,
     A2: `weather|🌦️|météo / temps|The weather is nice today.
 journey|🛤️|voyage / trajet|The journey took three hours.
-holiday|🏖️|vacances|We went to Spain on holiday.
+vacation|🏖️|vacances|We went to Spain on vacation.
 healthy|🥗|sain / en bonne santé|Vegetables are healthy.
 borrow|🤲|emprunter|Can I borrow your pen?
 lend|🤝|prêter|I can lend you my book.
 expensive|💎|cher|This phone is too expensive.
-cheap|🏷️|bon marché|The market is cheap.
+cheap|🏷️|bon marché|Food at the market is cheap.
 neighbor|🏘️|voisin|My neighbor is very kind.
 explain|🧑‍🏫|expliquer|Can you explain this word?
 forget|🤔|oublier|Don't forget your keys.
@@ -82,9 +82,9 @@ easy|👌|facile|The test was easy.
 enough|✅|assez|I don't have enough time.
 during|⏳|pendant|I slept during the film.
 although|🔀|bien que|Although it was raining, we went out.
-because|➡️|parce que|I stayed home because I was sick.`,
+because|💭|parce que|I stayed home because I was sick.`,
     B1: `achieve|🏆|atteindre / réussir|She achieved her goal.
-opportunity|🎟️|opportunité|This job is a great opportunity.
+opportunity|🎟️|occasion / opportunité|This job is a great opportunity.
 environment|🌍|environnement|We must protect the environment.
 pollution|🏭|pollution|Air pollution is a serious problem.
 develop|🌱|développer|The company developed a new app.
@@ -145,7 +145,7 @@ indicate|👉|indiquer|The results indicate a problem.
 despite|🛡️|malgré|Despite the rain, we played.
 whereas|🆚|alors que|I like tea, whereas she likes coffee.
 furthermore|⏩|de plus|Furthermore, it is cheaper.
-nevertheless|🔄|néanmoins|It was hard; nevertheless, I finished.
+nevertheless|🔄|pourtant / néanmoins|It was hard; nevertheless, I finished.
 encourage|📣|encourager|Teachers should encourage students.
 maintain|🧰|maintenir / entretenir|It is hard to maintain good habits.
 precise|📐|précis|Give a precise answer.
@@ -177,17 +177,17 @@ scrutinize|🧐|examiner minutieusement|Journalists scrutinize the data.
 substantial|🏋️‍♀️|considérable|They made a substantial profit.
 undermine|🕳️|saper / affaiblir|Lies undermine trust.
 advocate|✊|défendre / défenseur|She advocates for equal rights.
-coherent|🧠|cohérent|Write a coherent argument.
+coherent|🧷|cohérent|Write a coherent argument.
 discrepancy|↔️|écart / divergence|There is a discrepancy in the numbers.
-feasible|🛠️|faisable|The plan is not feasible.
+feasible|✅|faisable|The plan is not feasible.
 hinder|🚧|entraver|Noise hinders concentration.
-implication|🧩|implication / conséquence|Consider the implications of this decision.
+implication|🔮|conséquence / répercussion|Consider the implications of this decision.
 notion|💭|notion / idée|The notion of time is relative.
 profound|🌊|profond|It had a profound effect on me.
 reluctant|🙅|réticent|He was reluctant to help.
 subsequent|⏭️|ultérieur / suivant|Subsequent studies confirmed it.
-tendency|📈|tendance|People have a tendency to procrastinate.
-thereby|🔗|de ce fait|He saved money, thereby reducing stress.
+tendency|↗️|tendance|People have a tendency to procrastinate.
+thereby|➡️|de ce fait|He saved money, thereby reducing stress.
 consensus|🤝|consensus|There is no consensus on this issue.
 exacerbate|🌋|aggraver|Stress can exacerbate the problem.
 foster|🌿|favoriser / encourager|Schools should foster creativity.
@@ -201,7 +201,7 @@ disparity|📏|disparité|There is a disparity between rich and poor.
 empirical|🧪|empirique|We need empirical evidence.
 inherent|🧬|inhérent|Risk is inherent in business.
 meticulous|🪡|méticuleux|He is meticulous in his work.
-nonetheless|↪️|néanmoins|It was risky; nonetheless, they tried.
+nonetheless|↪️|néanmoins / quand même|It was risky; nonetheless, they tried.
 underlying|🪨|sous-jacent|What is the underlying cause?`
   };
 
@@ -220,10 +220,10 @@ underlying|🪨|sous-jacent|What is the underlying cause?`
   });
 
   /* Pseudo-words for the DET "Read and Select" task (not real English words). */
-  const FAKE = ('glimber trosk plondish wexile sprolt quindle flurge drimsy clopet vintrous strabble morphet glent ' +
-    'prindom shoffle blenture crudish snorvel tralic wemble florm spindrel crantous drevish plorish thramble ' +
+  const FAKE = ('glimber trosk plondish wexile sprolt quindle flurge drimsy clopet vintrous strabble morphet glentor ' +
+    'prindom shoffle blenture crudwick snorvel tralic wemble florm spindrel crantous drevish plorish thramble ' +
     'gostial mivered kretch proxel fendlish zarbous quorple slindent brunshy clastrous dworth frestion gurmish ' +
-    'harnicle jostrel lumpent mardish nostrel ovelant pristal quellish rantious sorpent vexlent worbish yandle ' +
+    'harnicle jostrel lumpent mardish nostrep ovelant pristal quellish rantious sorpent vexlent worbish yandle ' +
     'zestrous brimple dorpish eskent flonder hupple ivorn jentric klamber lorvish mestrive nurvent oplish ' +
     'pendrous quaster retrible sclomp trevious unvorn vintle bralish cofrent dismorp everlish').split(' ')
     .filter((w) => !dict[w]);

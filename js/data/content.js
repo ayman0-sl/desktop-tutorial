@@ -32,7 +32,7 @@
     { l: 2, t: 'If I had more free time, I would travel around the world.', fr: "Si j'avais plus de temps libre, je voyagerais autour du monde." },
     { l: 2, t: 'One advantage of living in a big city is the number of opportunities.', fr: "Un avantage de vivre dans une grande ville est le nombre d'opportunités." },
     { l: 2, t: 'I think technology has changed the way we communicate.', fr: 'Je pense que la technologie a changé notre façon de communiquer.' },
-    { l: 2, t: 'Although the test was difficult, I managed to finish on time.', fr: "Bien que le test fût difficile, j'ai réussi à finir à temps." },
+    { l: 2, t: 'Although the test was difficult, I managed to finish on time.', fr: "Même si le test était difficile, j'ai réussi à finir à temps." },
     { l: 2, t: 'She suggested that we should meet earlier to avoid the traffic.', fr: 'Elle a suggéré de nous retrouver plus tôt pour éviter les embouteillages.' },
     { l: 2, t: 'Reading every day is one of the best habits you can develop.', fr: "Lire chaque jour est l'une des meilleures habitudes que tu puisses développer." },
     { l: 2, t: 'In my opinion, students should learn practical skills at school.', fr: "À mon avis, les élèves devraient apprendre des compétences pratiques à l'école." },
@@ -56,7 +56,7 @@
     { l: 4, t: 'Nonetheless, the proposal remains feasible if adequate funding is secured.', fr: 'Néanmoins, la proposition reste faisable si un financement suffisant est obtenu.' },
     { l: 4, t: 'Unprecedented changes in technology have profound implications for the labor market.', fr: 'Des changements technologiques sans précédent ont des conséquences profondes sur le marché du travail.' },
     { l: 4, t: 'Such measures could mitigate the effects of climate change, thereby protecting vulnerable communities.', fr: 'De telles mesures pourraient atténuer les effets du changement climatique, protégeant ainsi les communautés vulnérables.' },
-    { l: 4, t: 'Several studies suggest that bilingual children develop strong problem solving skills.', fr: 'Plusieurs études suggèrent que les enfants bilingues développent de solides capacités de résolution de problèmes.' },
+    { l: 4, t: 'Several studies suggest that bilingual children develop strong problem-solving skills.', fr: 'Plusieurs études suggèrent que les enfants bilingues développent de solides capacités de résolution de problèmes.' },
     { l: 4, t: 'Her argument was compelling, although several points remained somewhat ambiguous.', fr: 'Son argument était convaincant, même si plusieurs points restaient quelque peu ambigus.' }
   ];
 
@@ -97,7 +97,7 @@
     { l: 3, q: 'Is technology making people more or less social? Give examples to support your answer.', fr: 'La technologie rend-elle les gens plus ou moins sociables ? Donne des exemples.',
       model: 'Technology has made people more connected but not always more social. On the one hand, apps allow us to talk to friends and family who live far away, and online communities help people with the same interests meet each other. On the other hand, many people spend so much time on their phones that they ignore the people around them, for instance during family meals. Therefore, I believe technology is a useful tool, but we need to use it with balance.' },
     { l: 2, q: 'Why do you want to study abroad? Explain your goals.', fr: "Pourquoi veux-tu étudier à l'étranger ? Explique tes objectifs.",
-      model: 'I want to study abroad because I believe it will open many doors for my future. First, I would like to receive a high quality education in my field and learn from experienced professors. Second, living in another country will improve my English and help me understand different cultures. Finally, an international degree will make me more competitive on the job market. My long term goal is to use these skills to contribute to my country.' }
+      model: 'I want to study abroad because I believe it will open many doors for my future. First, I would like to receive a high-quality education in my field and learn from experienced professors. Second, living in another country will improve my English and help me understand different cultures. Finally, an international degree will make me more competitive on the job market. My long-term goal is to use these skills to contribute to my country.' }
   ];
 
   /* Short texts for the C-test task ("Read and Complete"). */
@@ -122,7 +122,7 @@
         { q: 'How often did they run together?', o: ['Every day', 'Once a week', 'Three times a week', 'On weekends only'], a: 2 },
         { q: 'Choose the best title for the passage.', o: ['A Difficult Race', 'Never Give Up', 'The Park Near My Home', 'Why Running Is Boring'], a: 1 }
       ] },
-    { l: 2, title: 'The Power of Sleep', text: 'Many students believe that staying up late to study is the best way to prepare for an exam. However, scientists have found that sleep plays an essential role in learning. While we sleep, the brain organizes the information we learned during the day and stores it in long term memory. Students who sleep less than six hours often have more difficulty concentrating and remembering facts. For this reason, experts recommend a regular sleep schedule, especially before important tests.',
+    { l: 2, title: 'The Power of Sleep', text: 'Many students believe that staying up late to study is the best way to prepare for an exam. However, scientists have found that sleep plays an essential role in learning. While we sleep, the brain organizes the information we learned during the day and stores it in long-term memory. Students who sleep less than six hours often have more difficulty concentrating and remembering facts. For this reason, experts recommend a regular sleep schedule, especially before important tests.',
       qs: [
         { q: 'According to the passage, what happens while we sleep?', o: ['The brain stops working', 'The brain organizes and stores information', 'We forget what we learned', 'We learn new words'], a: 1 },
         { q: 'In the passage, the word "essential" is closest in meaning to...', o: ['optional', 'very important', 'dangerous', 'surprising'], a: 1 },
@@ -133,7 +133,7 @@
       qs: [
         { q: 'Why are cities hotter than the countryside?', o: ['Because there are more people', 'Because buildings and roads absorb and release heat', 'Because the sun is stronger in cities', 'Because of the wind'], a: 1 },
         { q: 'The word "problematic" is closest in meaning to...', o: ['helpful', 'causing difficulties', 'expensive', 'beautiful'], a: 1 },
-        { q: 'Which measure is NOT mentioned in the passage?', o: ['Planting trees', 'Green roofs', 'Lighter colored surfaces', 'Building more roads'], a: 3 },
+        { q: 'Which measure is NOT mentioned in the passage?', o: ['Planting trees', 'Green roofs', 'Lighter-colored surfaces', 'Building more roads'], a: 3 },
         { q: 'What is the purpose of the passage?', o: ['To explain a problem and possible solutions', 'To criticize farmers', 'To sell green roofs', 'To describe the history of cities'], a: 0 }
       ] },
     { l: 4, title: 'The Paradox of Choice', text: 'Conventional wisdom holds that more options lead to greater satisfaction. Yet a growing body of research suggests the opposite may be true. When consumers face an overwhelming number of alternatives, they often experience anxiety, postpone decisions, or feel less satisfied with what they ultimately choose, since they can easily imagine that another option would have been better. Psychologists refer to this as the paradox of choice. Its implications extend beyond shopping, influencing how organizations design everything from retirement plans to online services.',
@@ -188,12 +188,12 @@
         { q: 'What was the result?', o: ['He got the job', 'He was rejected', 'He had a second interview', 'The text does not say'], a: 0 }
       ] },
     { id: 'future-cities', l: 3, e: '🏙️🌳🚲', title: 'Cities of the Future', fr: 'Les villes du futur',
-      text: 'By 2050, nearly seven out of ten people are expected to live in cities. This rapid growth creates serious challenges, including traffic, pollution and a shortage of affordable housing. To respond, urban planners are designing cities around people rather than cars. Some cities have created wide bicycle lanes and pedestrian zones, while others are converting empty offices into apartments. Technology also plays a role: sensors can measure air quality and adjust traffic lights to reduce congestion. Despite these efforts, experts warn that sustainable cities require long term investment and the participation of residents.',
+      text: 'By 2050, nearly seven out of ten people are expected to live in cities. This rapid growth creates serious challenges, including traffic, pollution and a shortage of affordable housing. To respond, urban planners are designing cities around people rather than cars. Some cities have created wide bicycle lanes and pedestrian zones, while others are converting empty offices into apartments. Technology also plays a role: sensors can measure air quality and adjust traffic lights to reduce congestion. Despite these efforts, experts warn that sustainable cities require long-term investment and the participation of residents.',
       gloss: { expected: 'prévu', shortage: 'pénurie', affordable: 'abordable', housing: 'logement', planners: 'urbanistes', lanes: 'voies', converting: 'transformant', sensors: 'capteurs', congestion: 'embouteillages', warn: 'avertissent', residents: 'habitants' },
       qs: [
         { q: 'What challenge is NOT mentioned?', o: ['Traffic', 'Pollution', 'Affordable housing', 'Unemployment'], a: 3 },
         { q: 'What can sensors do according to the text?', o: ['Build apartments', 'Measure air quality and adjust traffic lights', 'Replace planners', 'Create bicycle lanes'], a: 1 },
-        { q: 'What do experts say sustainable cities need?', o: ['More cars', 'Long term investment and resident participation', 'Fewer sensors', 'Smaller populations'], a: 1 }
+        { q: 'What do experts say sustainable cities need?', o: ['More cars', 'Long-term investment and resident participation', 'Fewer sensors', 'Smaller populations'], a: 1 }
       ] },
     { id: 'sleep', l: 3, e: '😴🧠📚', title: 'Why We Sleep', fr: 'Pourquoi nous dormons',
       text: 'For a long time, sleep was considered a passive state in which the body simply rested. Today, researchers know that the brain is remarkably active at night. During deep sleep, it strengthens the connections formed during the day, which helps us remember new information. During dream sleep, it appears to process emotions. A lack of sleep, by contrast, affects concentration, mood and even the immune system. Students preparing for exams should therefore treat sleep not as a waste of time, but as an essential part of studying.',
@@ -204,7 +204,7 @@
         { q: 'What is the advice for students?', o: ['Sleep is a waste of time', 'Sleep is part of studying', 'Study all night', 'Sleep only on weekends'], a: 1 }
       ] },
     { id: 'choice', l: 4, e: '🛍️🤯⚖️', title: 'Too Many Choices', fr: 'Trop de choix',
-      text: 'Imagine walking into a supermarket that offers forty varieties of jam. Intuitively, such abundance seems beneficial. Yet in a well known experiment, shoppers presented with a large display were considerably less likely to make a purchase than those offered only a handful of options. Researchers concluded that excessive choice can be paralyzing: comparing countless alternatives demands mental effort, and the fear of choosing poorly increases. This insight has influenced fields as diverse as marketing, public policy and software design, where simplicity is increasingly regarded as a competitive advantage.',
+      text: 'Imagine walking into a supermarket that offers forty varieties of jam. Intuitively, such abundance seems beneficial. Yet in a well-known experiment, shoppers presented with a large display were considerably less likely to make a purchase than those offered only a handful of options. Researchers concluded that excessive choice can be paralyzing: comparing countless alternatives demands mental effort, and the fear of choosing poorly increases. This insight has influenced fields as diverse as marketing, public policy and software design, where simplicity is increasingly regarded as a competitive advantage.',
       gloss: { varieties: 'variétés', intuitively: 'intuitivement', abundance: 'abondance', beneficial: 'bénéfique', display: 'présentoir', purchase: 'achat', handful: 'poignée', paralyzing: 'paralysant', countless: 'innombrables', insight: 'découverte / idée', regarded: 'considéré' },
       qs: [
         { q: 'What happened in the experiment?', o: ['More choice led to more purchases', 'Fewer options led to more purchases', 'Nobody bought jam', 'Shoppers preferred expensive jam'], a: 1 },
@@ -219,7 +219,7 @@
     { en: 'Active recall beats re-reading. Try to produce the answer before you look.', fr: 'Le rappel actif est plus efficace que relire. Essaie de trouver la réponse avant de regarder.' },
     { en: 'Shadowing: listen and repeat immediately, copying rhythm and intonation.', fr: "Shadowing : écoute et répète immédiatement, en copiant le rythme et l'intonation." },
     { en: 'Comprehensible input: read and listen to texts that are just a little above your level.', fr: 'Input compréhensible : lis et écoute des textes juste un peu au-dessus de ton niveau.' },
-    { en: 'Interleaving: mix different task types in one session. It feels harder but you learn more.', fr: 'Entrelacement : mélange les types d’exercices. C’est plus dur mais tu retiens mieux.' },
+    { en: 'Interleaving: mix different task types in one session. It feels harder but you learn more.', fr: 'Pratique entrelacée : mélange les types d’exercices. C’est plus dur mais tu retiens mieux.' },
     { en: 'For DET writing: answer, give 2 reasons, add an example, conclude. Use connectors.', fr: 'Pour l’écrit du DET : réponds, donne 2 raisons, un exemple, une conclusion. Utilise des connecteurs.' },
     { en: 'For DET speaking: keep talking for the full time. Fluency matters more than perfection.', fr: "Pour l'oral du DET : parle pendant tout le temps. La fluidité compte plus que la perfection." },
     { en: 'Sleep consolidates memory. A short review before bed is very effective.', fr: 'Le sommeil consolide la mémoire. Une courte révision avant de dormir est très efficace.' }

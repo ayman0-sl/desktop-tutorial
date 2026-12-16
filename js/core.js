@@ -53,7 +53,9 @@
     /* Word-level alignment (longest common subsequence). */
     align(expectedText, actualText, strict) {
       const raw = String(expectedText).split(/\s+/).filter(Boolean);
-      const e = raw.map((w) => U.words(w).join(''));
+      // Each display token can contain several words ("well-known" -> well, known).
+      const e = [], owner = [];
+      raw.forEach((w, k) => U.words(w).forEach((p) => { e.push(p); owner.push(k); }));
       const a = U.words(actualText);
       const n = e.length, m = a.length;
       const dp = [];
@@ -70,11 +72,13 @@
         else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
         else j++;
       }
-      const total = e.filter(Boolean).length || 1;
+      const total = e.length || 1;
       const matched = ok.filter(Boolean).length;
       const denom = strict ? Math.max(total, m) : total;
+      const tokOk = raw.map(() => true);
+      owner.forEach((k, idx) => { if (!ok[idx]) tokOk[k] = false; });
       return {
-        tokens: raw.map((w, k) => ({ w, ok: ok[k] || !e[k] })),
+        tokens: raw.map((w, k) => ({ w, ok: tokOk[k] })),
         acc: U.clamp(matched / (denom || 1), 0, 1),
         matched, total
       };
@@ -112,15 +116,65 @@
     lastNotified: ''
   });
 
+  /* Strict validation of stored/imported state: anything malformed is dropped or reset,
+     so a corrupted or malicious file can never break the app or inject HTML. */
+  const num = (x, d, lo, hi) => { const n = Number(x); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   function sanitize(s) {
     const d = defaults();
-    if (!s || typeof s !== 'object') return d;
-    const out = Object.assign(d, s);
-    out.settings = Object.assign(defaults().settings, s.settings && typeof s.settings === 'object' ? s.settings : {});
-    ['cards', 'days', 'stories'].forEach((k) => { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });
-    ['results', 'mocks'].forEach((k) => { if (!Array.isArray(out[k])) out[k] = []; });
-    out.xp = Number(out.xp) || 0;
-    return out;
+    if (!isObj(s)) return d;
+    const set = isObj(s.settings) ? s.settings : {};
+    d.created = num(s.created, d.created, 0, 1e15);
+    d.settings = {
+      showFR: set.showFR !== false,
+      voiceURI: typeof set.voiceURI === 'string' ? set.voiceURI.slice(0, 300) : '',
+      rate: num(set.rate, 0.95, 0.6, 1.3),
+      newPerDay: Math.round(num(set.newPerDay, 10, 0, 50)),
+      goalMin: Math.round(num(set.goalMin, 60, 10, 240)),
+      reminder: typeof set.reminder === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(set.reminder) ? set.reminder : '19:00',
+      notif: set.notif === true
+    };
+    if (isObj(s.placement) && Number.isFinite(Number(s.placement.ability))) {
+      const ability = num(s.placement.ability, 1, 0, 5.5);
+      const score = Score.toScore(ability);
+      d.placement = { ability, score, cefr: Score.cefr(score), date: num(s.placement.date, Date.now(), 0, 1e15) };
+    }
+    if (isObj(s.cards)) {
+      Object.keys(s.cards).forEach((w) => {
+        const c = s.cards[w];
+        if (!DATA.DICT[w] || !isObj(c) || !Number.isFinite(Number(c.due))) return;
+        d.cards[w] = {
+          ef: num(c.ef, 2.5, 1.3, 5), interval: Math.round(num(c.interval, 0, 0, 36500)), reps: Math.round(num(c.reps, 0, 0, 1e6)),
+          lapses: Math.round(num(c.lapses, 0, 0, 1e6)), due: num(c.due, Date.now(), 0, 1e15), last: num(c.last, 0, 0, 1e15),
+          intro: typeof c.intro === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.intro) ? c.intro : ''
+        };
+      });
+    }
+    d.xp = Math.round(num(s.xp, 0, 0, 1e9));
+    if (isObj(s.days)) {
+      Object.keys(s.days).forEach((k) => {
+        const v = s.days[k];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isObj(v)) return;
+        const o = {};
+        ['xp', 'min', 'reviews', 'newWords', 'shadow', 'det', 'story'].forEach((f) => { o[f] = num(v[f], 0, 0, 1e7); });
+        d.days[k] = o;
+      });
+    }
+    if (Array.isArray(s.results)) {
+      d.results = s.results.filter((r) => isObj(r) && Array.isArray(r.s) && Number.isFinite(Number(r.l)) && Number.isFinite(Number(r.a)))
+        .slice(-500)
+        .map((r) => ({ t: num(r.t, 0, 0, 1e15), s: r.s.filter((x) => Score.SKILLS.indexOf(x) >= 0), l: num(r.l, 1, 0, 4), a: num(r.a, 0, 0, 1), src: typeof r.src === 'string' ? r.src.slice(0, 40) : '' }))
+        .filter((r) => r.s.length);
+    }
+    if (isObj(s.stories)) {
+      DATA.STORIES.forEach((st) => { if (s.stories[st.id] != null && Number.isFinite(Number(s.stories[st.id]))) d.stories[st.id] = num(s.stories[st.id], 0, 0, 1); });
+    }
+    if (Array.isArray(s.mocks)) {
+      d.mocks = s.mocks.filter((m) => isObj(m) && Number.isFinite(Number(m.score)) && Number.isFinite(Number(m.date)))
+        .slice(-100).map((m) => ({ date: num(m.date, 0, 0, 1e15), score: Math.round(num(m.score, 10, 10, 160)) }));
+    }
+    d.lastNotified = typeof s.lastNotified === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.lastNotified) ? s.lastNotified : '';
+    return d;
   }
   App.sanitizeState = sanitize;
 
@@ -397,6 +451,7 @@
   const CONNECTORS = ['however', 'moreover', 'furthermore', 'therefore', 'because', 'although', 'for example', 'for instance',
     'in addition', 'on the other hand', 'firstly', 'secondly', 'finally', 'in conclusion', 'as a result', 'consequently',
     'whereas', 'while', 'nevertheless', 'in my opinion', 'first', 'second', 'also', 'so', 'but', 'since', 'despite', 'such as', 'that is why', 'overall'];
+  /* [regex, English explanation, French hint, soft] — soft = advice only, not counted as a mistake. */
   const COMMON_ERRORS = [
     [/\bI am agree\b/i, '“I am agree” → “I agree”', '« I agree » sans « am »'],
     [/\bdepends? of\b/i, '“depend of” → “depend on”', 'depend + on'],
@@ -404,19 +459,18 @@
     [/\bdiscuss about\b/i, '“discuss about” → “discuss”', 'discuss sans « about »'],
     [/\binformations\b/i, '“informations” → “information” (uncountable)', 'information est indénombrable'],
     [/\badvices\b/i, '“advices” → “advice” (uncountable)', 'advice est indénombrable'],
-    [/\bpeoples\b/i, '“peoples” → “people”', 'people est déjà pluriel'],
-    [/\bpeople is\b/i, '“people is” → “people are”', 'people + are'],
-    [/\bmore (better|easier|bigger|faster|cheaper|good|easy|big|cheap)\b/i, 'Do not use “more” with short adjectives: “better / easier / bigger”', 'Comparatif court : better, easier…'],
-    [/\bsince \d+ (years|months|days|weeks)\b/i, '“since 3 years” → “for 3 years”', 'durée = for ; point de départ = since'],
-    [/\bhave \d+ years\b/i, '“I have 20 years” → “I am 20 years old”', 'âge = be + years old'],
-    [/\bin the same time\b/i, '“in the same time” → “at the same time”', 'at the same time'],
-    [/\b(can|must|should|will|could|would) to \w+/i, 'No “to” after modal verbs: “can go”, not “can to go”', 'Pas de « to » après un modal'],
-    [/\b(he|she|it) (have|do|go|want|like|need|make|think|live|work)\b/i, 'Third person: “he has / she goes / it works” (add -s)', '3e personne : ajoute -s'],
-    [/\ba (?!one\b|once\b)[aeio]\w*/i, 'Use “an” before a vowel sound: “an apple, an idea”', '« an » devant une voyelle'],
-    [/\bmake (a )?sports?\b/i, '“make sport” → “do sport / play sports”', 'do sport'],
-    [/\bthe (nature|society|life) (is|has)\b/i, 'General nouns have no “the”: “Nature is…, Society has…”', 'Pas de « the » pour un sens général'],
-    [/\bactually\b/i, 'Check “actually” = “en fait” (not “actuellement” = currently)', 'Faux ami : actually = en fait'],
-    [/\beventually\b/i, 'Check “eventually” = “finalement” (not “éventuellement” = possibly)', 'Faux ami : eventually = finalement']
+    [/(?:^|[.!?]\s*|\b(?:the|many|some|most|young|these|those|old|rich|poor)\s+)peoples?\s+is\b/i, '“people is” → “people are”', 'people + are'],
+    [/\bmore (?:better|easier|bigger|faster|cheaper|worse)\b|\bmore (?:good|easy|big|cheap|fast) than\b/i, 'Do not use “more” with short adjectives: “better / easier / bigger”', 'Comparatif court : better, easier…'],
+    [/\bsince \d+ (?:years|months|days|weeks)\b/i, '“since 3 years” → “for 3 years”', 'durée = for ; point de départ = since'],
+    [/\b(?:have|has) \d+ years(?: old)?\b(?! (?:of|experience|ago|left)\b)/i, '“I have 20 years” → “I am 20 years old”', 'âge = be + years old'],
+    [/\bin the same time\b(?! (?:zone|period|frame)\b)/i, '“in the same time” → “at the same time”', 'at the same time'],
+    [/\b(?:can|must|should|could) to \w+|\b(?:I|you|we|they|he|she|it) (?:will|would) to \w+/i, 'No “to” after modal verbs: “can go”, not “can to go”', 'Pas de « to » après un modal'],
+    [/(?:^|[.!?;,]\s*|\b(?:and|but|so|because|when|if|that|who|think|then)\s+)(?:he|she|it) (?:have|do|go|want|like|need|make|think|live|work)\b/i, 'Third person: “he has / she goes / it works” (add -s)', '3e personne : ajoute -s'],
+    [/\ba (?!one\b|once\b|eu|ewe)[aeio]\w*/i, 'Use “an” before a vowel sound: “an apple, an idea”', '« an » devant une voyelle'],
+    [/\bmake (?:a )?sports?\b/i, '“make sport” → “do sport / play sports”', 'do sport'],
+    [/(?:^|[.!?]\s*)the (?:nature|society|life) (?:is|has)\b/i, 'General nouns have no “the”: “Nature is…, Society has…”', 'Pas de « the » pour un sens général'],
+    [/\bactually\b/i, 'Tip: “actually” = “en fait” (not “actuellement” = currently)', 'Faux ami : actually = en fait', true],
+    [/\beventually\b/i, 'Tip: “eventually” = “finalement” (not “éventuellement” = possibly)', 'Faux ami : eventually = finalement', true]
   ];
 
   App.Analyze = {
@@ -443,12 +497,12 @@
       const rep = t.match(/\b(\w+)\s+\1\b/i);
       if (rep && !/^(that|had|very)$/i.test(rep[1])) issues.push(['Repeated word: “' + rep[0] + '”.', 'Mot répété.']);
       if (sentences.some((s) => (s.match(/\S+/g) || []).length > 40)) issues.push(['One sentence is very long. Split it.', 'Une phrase est trop longue.']);
-      COMMON_ERRORS.forEach(([re, en, fr]) => { if (re.test(t)) issues.push([en, fr]); });
+      COMMON_ERRORS.forEach(([re, en, fr, soft]) => { if (re.test(t)) issues.push([en, fr, !!soft]); });
       if (st.wc >= 15 && st.conns.length === 0) issues.push(['Use connectors: because, however, for example, therefore…', 'Utilise des connecteurs.']);
       const length = Math.min(1, st.wc / target);
       const lex = Math.min(1, st.uniqRatio / 0.6) * 0.5 + Math.min(1, st.longRatio / 0.18) * 0.5;
       const conn = Math.min(1, st.conns.length / 3);
-      const mech = Math.max(0, 1 - issues.length * 0.2);
+      const mech = Math.max(0, 1 - issues.filter((x) => !x[2]).length * 0.2);
       const score = st.wc === 0 ? 0 : 0.3 * length + 0.25 * lex + 0.15 * conn + 0.3 * mech;
       return Object.assign(st, { sentences: sentences.length, issues, score: U.clamp(score, 0, 1) });
     },
@@ -459,7 +513,7 @@
       if (st.wc < target * 0.5) issues.push(['Speak longer: use the full time and add examples.', 'Parle plus longtemps : utilise tout le temps.']);
       if (wpm && wpm < 70) issues.push(['Try to speak a bit faster and with fewer pauses.', 'Essaie de parler un peu plus vite.']);
       if (st.wc >= 15 && st.conns.length < 2) issues.push(['Link your ideas: first, also, because, for example, so…', 'Relie tes idées avec des connecteurs.']);
-      COMMON_ERRORS.forEach(([re, en, fr]) => { if (re.test(text)) issues.push([en, fr]); });
+      COMMON_ERRORS.forEach(([re, en, fr, soft]) => { if (re.test(text)) issues.push([en, fr, !!soft]); });
       const score = st.wc === 0 ? 0 : 0.4 * Math.min(1, st.wc / target) + 0.2 * Math.min(1, st.uniqRatio / 0.55) +
         0.2 * Math.min(1, st.conns.length / 3) + 0.2 * Math.min(1, wpm / 110);
       return Object.assign(st, { wpm: Math.round(wpm), issues, score: U.clamp(score, 0, 1) });

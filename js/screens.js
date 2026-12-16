@@ -8,6 +8,20 @@
   const S = (App.Screens = {});
   const view = () => document.getElementById('view');
 
+  /* setTimeout that is cancelled automatically when the user leaves the screen. */
+  function later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    App.onCleanup(() => clearTimeout(id));
+    return id;
+  }
+
+  /* Blank a word (and its inflected forms: applied, identifies…) inside an example sentence. */
+  function blankWord(exampleEsc, w) {
+    const stem = w.length > 4 ? w.replace(/(e|y)$/, '') : w;
+    const re = new RegExp('\\b' + stem + '\\w*', 'i');
+    return re.test(exampleEsc) ? exampleEsc.replace(re, '<span class="blank">_____</span>') : null;
+  }
+
   function goalFor(k) {
     return { shadow: 10, det: 4, story: 1 }[k];
   }
@@ -25,7 +39,7 @@
     const minPct = U.clamp(t.min / st.settings.goalMin, 0, 1);
 
     const plan = [
-      { icon: '🔁', en: 'Review cards', fr: 'Réviser les cartes', done: due === 0, info: due ? due + ' due' : (t.reviews ? '✓ ' + t.reviews + ' reviewed' : 'nothing due'), href: '#/cards' },
+      { icon: '🔁', en: 'Review cards', fr: 'Réviser les cartes', done: due === 0 && t.reviews > 0, info: due ? due + ' due' : (t.reviews ? '✓ ' + t.reviews + ' reviewed' : 'nothing due'), href: '#/cards' },
       { icon: '🆕', en: 'Learn new words', fr: 'Apprendre des mots', done: newLeft === 0, info: (st.settings.newPerDay - newLeft) + ' / ' + st.settings.newPerDay, href: '#/cards' },
       { icon: '🎙️', en: 'Shadowing', fr: 'Répéter à voix haute', done: t.shadow >= goalFor('shadow'), info: Math.min(t.shadow, 10) + ' / 10 sentences', href: '#/speak' },
       { icon: '🎯', en: 'DET practice', fr: 'Exercices DET', done: t.det >= goalFor('det'), info: Math.min(t.det, 4) + ' / 4 tasks', href: '#/det' },
@@ -48,7 +62,7 @@
       '</div>' +
 
       '<div class="card"><div class="row between"><h3>' + U.tr("Today's plan", 'Programme du jour') + ' (' + doneCount + '/5)</h3>' +
-      '<div class="ring" style="--p:' + Math.round(minPct * 100) + '"><span>' + Math.floor(t.min) + '<small>/' + st.settings.goalMin + ' min</small></span></div></div>' +
+      '<div class="ring" style="--p:' + Math.round(minPct * 100) + '"><span>' + Math.floor(Number(t.min) || 0) + '<small>/' + Number(st.settings.goalMin) + ' min</small></span></div></div>' +
       '<div class="plan">' + plan.map((p) => '<a class="plan-item' + (p.done ? ' done' : '') + '" href="' + p.href + '">' +
         '<span class="plan-icon">' + (p.done ? '✅' : p.icon) + '</span><span class="grow">' + U.tr(p.en, p.fr) + '</span><span class="small muted">' + esc(p.info) + '</span><span class="chev">›</span></a>').join('') +
       '</div></div>' +
@@ -56,7 +70,7 @@
       '<div class="card tip"><b>💡 ' + U.tr('Learning tip', 'Conseil') + '</b><p>' + U.tr(esc(tip.en), esc(tip.fr)) + '</p></div>' +
 
       '<div class="grid-2">' +
-      '<a class="card action-card" href="#/mock"><span class="action-emoji">🏁</span><b>' + U.tr('Full mock test', 'Test blanc complet') + '</b><span class="small muted">~25 min</span></a>' +
+      '<a class="card action-card" href="#/mock"><span class="action-emoji">🏁</span><b>' + U.tr('Mini mock test', 'Mini test blanc') + '</b><span class="small muted">~35 min</span></a>' +
       '<a class="card action-card" href="#/stats"><span class="action-emoji">📊</span><b>' + U.tr('My progress', 'Ma progression') + '</b><span class="small muted">' + App.SRS.stats().learned + ' words</span></a>' +
       '</div>' +
       (App.installPrompt ? '<button class="btn wide" data-install>📲 ' + U.tr('Install the app', "Installer l'app") + '</button>' : '');
@@ -80,7 +94,10 @@
       return w;
     }
     function distractors(target, n) {
-      return U.sample(D.VOCAB.filter((v) => v.w !== target.w && Math.abs(v.l - target.l) <= 1), n);
+      const parts = (fr) => fr.toLowerCase().split(/\s*\/\s*/);
+      const tp = parts(target.fr);
+      return U.sample(D.VOCAB.filter((v) => v.w !== target.w && Math.abs(v.l - target.l) <= 1 &&
+        !parts(v.fr).some((f) => tp.indexOf(f) >= 0)), n);
     }
     function makeQ() {
       const type = ['meaning', 'gap', 'real', 'listen'][qn % 4];
@@ -90,7 +107,7 @@
         return { type, prompt: U.tr('What does <b>' + esc(w.w) + '</b> mean?', 'Que signifie ce mot ?'), opts: opts.map((o) => o.fr), answer: opts.indexOf(w), w };
       }
       if (type === 'gap') {
-        const re = new RegExp('\\b' + w.w + '\\w*', 'i');
+        const re = new RegExp('\\b' + (w.w.length > 4 ? w.w.replace(/(e|y)$/, '') : w.w) + '\\w*', 'i');
         const sentence = re.test(w.ex) ? w.ex.replace(re, '_____') : '_____ — ' + w.fr;
         const opts = U.shuffle([w].concat(distractors(w, 3)));
         return { type, prompt: U.tr('Complete the sentence:', 'Complète la phrase :') + '<p class="big-sentence">' + esc(sentence) + '</p>', opts: opts.map((o) => o.w), answer: opts.indexOf(w), w };
@@ -114,7 +131,7 @@
         '<div class="opts">' + q.opts.map((o, i) => '<button class="btn opt-btn" data-o="' + i + '">' + esc(o) + '</button>').join('') + '</div>' +
         '<p class="small muted center">' + U.tr("Don't guess randomly — it makes the result less accurate.", 'Ne réponds pas au hasard.') + '</p></div>';
       const pb = view().querySelector('[data-play]');
-      if (pb) { pb.addEventListener('click', () => App.Speech.speak(q.audio, { rate: 0.9 })); setTimeout(() => App.Speech.speak(q.audio, { rate: 0.9, silent: true }), 300); }
+      if (pb) { pb.addEventListener('click', () => App.Speech.speak(q.audio, { rate: 0.9 })); later(() => App.Speech.speak(q.audio, { rate: 0.9, silent: true }), 300); }
       let answered = false;
       view().querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => {
         if (answered) return;
@@ -126,7 +143,7 @@
         // Adaptive staircase: up after a correct answer, down after a mistake.
         lv = U.clamp(lv + (ok ? 1 : -1), 0, 4);
         qn++;
-        setTimeout(render, ok ? 450 : 1100);
+        later(render, ok ? 450 : 1100);
       }));
     }
 
@@ -209,8 +226,7 @@
       const c = st.cards[v.w] || { reps: 0 };
       const recallMode = c.reps >= 2; // after 2 successful reviews: type the word (harder = better memory)
       if (recallMode) {
-        const re = new RegExp('\\b' + v.w + '\\w*', 'i');
-        const blanked = esc(v.ex).replace(re, '<span class="blank">_____</span>');
+        const blanked = blankWord(esc(v.ex), v.w) || '<span class="muted">(' + U.tr('type the word that matches the picture and translation', 'tape le mot qui correspond') + ')</span>';
         view().innerHTML = '<div class="card flash">' + header +
           '<div class="flash-emoji">' + v.e + '</div><div class="flash-fr">' + esc(v.fr) + '</div>' +
           '<p class="example">' + blanked + '</p>' +
@@ -338,7 +354,7 @@
       $('[data-next]').addEventListener('click', () => { if (ctl) ctl.abort(); ctl = null; render(); });
       $('[data-hide]').addEventListener('change', (e) => { hideText = e.target.checked; $('[data-sent]').classList.toggle('blurred', hideText); });
       view().querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { lv = +b.getAttribute('data-lv'); if (ctl) ctl.abort(); ctl = null; render(); }));
-      setTimeout(() => App.Speech.speak(s.t, { silent: true }), 250);
+      later(() => App.Speech.speak(s.t, { silent: true }), 250);
 
       const mic = $('[data-mic]');
       if (!App.Speech.hasSR) {
@@ -403,19 +419,28 @@
     container.innerHTML = '<div class="row center"><button class="btn" data-rec>⏺ ' + U.tr('Record', 'Enregistrer') + '</button></div><audio controls hidden></audio>';
     const btn = container.querySelector('[data-rec]');
     const audio = container.querySelector('audio');
-    let rec = null;
-    App.onCleanup(() => { if (rec) rec.stop(); });
+    let rec = null, pending = false, cancelled = false;
+    App.onCleanup(() => { cancelled = true; if (rec) rec.stop(); rec = null; });
     btn.addEventListener('click', async () => {
+      if (pending) return;
       if (rec) {
         const r = rec; rec = null;
         const url = await r.stop();
+        if (cancelled) return;
         btn.innerHTML = '⏺ ' + U.tr('Record', 'Enregistrer');
         btn.classList.remove('rec-on');
         if (url) { audio.src = url; audio.hidden = false; }
         return;
       }
-      try { rec = await App.Speech.record(); btn.innerHTML = '⏹ Stop'; btn.classList.add('rec-on'); }
-      catch (e) { App.toast('🎙️ Microphone not available — micro indisponible.', 'warn'); }
+      pending = true;
+      try {
+        const r = await App.Speech.record();
+        if (cancelled || !btn.isConnected) { r.stop(); return; }
+        rec = r;
+        btn.innerHTML = '⏹ Stop';
+        btn.classList.add('rec-on');
+      } catch (e) { App.toast('🎙️ Microphone not available — micro indisponible.', 'warn'); }
+      finally { pending = false; }
     });
   }
 
@@ -424,7 +449,8 @@
     const lv = App.contentLevel();
     view().innerHTML = '<div class="card"><h2>🎯 ' + U.tr('Duolingo English Test practice', 'Entraînement au DET') + '</h2>' +
       '<p class="small muted">' + U.tr('Real DET task formats with timers. Your level: ', 'Formats réels du DET avec chronomètre. Ton niveau : ') + '<b>' + App.LEVELS[lv] + '</b></p>' +
-      '<a class="btn primary big wide" href="#/mock">🏁 ' + U.tr('Full mock test (adaptive)', 'Test blanc complet (adaptatif)') + '</a></div>' +
+      '<a class="btn primary big wide" href="#/mock">🏁 ' + U.tr('Mini mock test (adaptive, ~35 min)', 'Mini test blanc (adaptatif, ~35 min)') + '</a>' +
+      '<p class="small muted">' + U.tr('The real DET lasts about 1 hour and also has Interactive Listening and other formats. Formats here are close to the real ones.', 'Le vrai DET dure environ 1 heure et contient aussi d’autres formats (écoute interactive…). Les formats ici sont proches des vrais.') + '</p></div>' +
       '<div class="task-grid">' + App.TASK_ORDER.map((id) => {
         const t = App.Tasks[id];
         return '<a class="card task-tile" href="#/det/' + id + '"><span class="task-icon">' + t.icon + '</span><b>' + U.tr(t.name, t.fr) + '</b>' +
@@ -451,13 +477,13 @@
 
   /* ================= MOCK TEST (adaptive) ================= */
   S.mock = function () {
-    const seq = ['rs', 'fib', 'lt', 'ra', 'rs', 'lt', 'wp', 'sp', 'ir', 'ra', 'rw', 'rsp'];
+    const seq = ['rs', 'fib', 'lt', 'ra', 'rs', 'lt', 'wp', 'sp', 'ir', 'ra', 'rw', 'rsp', 'ws', 'ssp'];
     let lv = App.contentLevel();
     let i = 0;
     const results = [];
 
-    view().innerHTML = '<div class="card hero"><div class="hero-emoji">🏁</div><h2>' + U.tr('Mock test', 'Test blanc') + '</h2>' +
-      '<p>' + U.tr(seq.length + ' tasks · about 25 minutes · adaptive difficulty, like the real DET.', seq.length + ' exercices · environ 25 minutes · difficulté adaptative comme le vrai DET.') + '</p>' +
+    view().innerHTML = '<div class="card hero"><div class="hero-emoji">🏁</div><h2>' + U.tr('Mini mock test', 'Mini test blanc') + '</h2>' +
+      '<p>' + U.tr(seq.length + ' tasks · about 35 minutes · adaptive difficulty. (The real DET lasts about 1 hour.)', seq.length + ' exercices · environ 35 minutes · difficulté adaptative. (Le vrai DET dure environ 1 heure.)') + '</p>' +
       '<ul class="left small"><li>' + U.tr('Find a quiet place and use headphones.', 'Trouve un endroit calme, utilise des écouteurs.') + '</li><li>' +
       U.tr('Allow the microphone when asked.', 'Autorise le micro quand demandé.') + '</li><li>' + U.tr('Do not leave the page during the test.', 'Ne quitte pas la page pendant le test.') + '</li></ul>' +
       '<button class="btn primary big" data-start>' + U.tr('Start', 'Commencer') + ' ➜</button></div>';
@@ -652,7 +678,7 @@
       '<div class="mini-stat"><b>' + srs.due + '</b><span>due now</span></div><div class="mini-stat"><b>' + (D.VOCAB.length - srs.seen) + '</b><span>to discover</span></div></div></div>' +
 
       '<div class="card"><h3>🏁 ' + U.tr('Mock tests', 'Tests blancs') + '</h3>' +
-      (st.mocks.length ? '<div class="mock-list">' + st.mocks.slice(-10).reverse().map((m) => '<div class="row between"><span>' + new Date(m.date).toLocaleDateString() + '</span><b>' + m.score + '</b></div>').join('') + '</div>'
+      (st.mocks.length ? '<div class="mock-list">' + st.mocks.slice(-10).reverse().map((m) => '<div class="row between"><span>' + esc(new Date(m.date).toLocaleDateString()) + '</span><b>' + Number(m.score) + '</b></div>').join('') + '</div>'
         : '<p class="muted">' + U.tr('No mock test yet.', 'Pas encore de test blanc.') + '</p>') +
       '<a class="btn" href="#/mock">🏁 ' + U.tr('Take a mock test', 'Faire un test blanc') + '</a></div>';
   };
@@ -671,10 +697,10 @@
     view().innerHTML = '<div class="card"><h2>⚙️ ' + U.tr('Settings', 'Réglages') + '</h2>' +
       '<label class="setting"><span>' + U.tr('Show French translations', 'Afficher les traductions') + '</span><input type="checkbox" data-k="showFR"' + (s.showFR ? ' checked' : '') + '></label>' +
       '<label class="setting"><span>' + U.tr('Voice', 'Voix') + '</span><select data-k="voiceURI">' + voiceOptions() + '</select></label>' +
-      '<label class="setting"><span>' + U.tr('Speech speed', 'Vitesse') + ' <b data-rate-v>' + s.rate + '</b></span><input type="range" min="0.6" max="1.3" step="0.05" value="' + s.rate + '" data-k="rate"></label>' +
+      '<label class="setting"><span>' + U.tr('Speech speed', 'Vitesse') + ' <b data-rate-v>' + Number(s.rate) + '</b></span><input type="range" min="0.6" max="1.3" step="0.05" value="' + Number(s.rate) + '" data-k="rate"></label>' +
       '<div class="row"><button class="btn" data-test-voice>🔊 ' + U.tr('Test voice', 'Tester la voix') + '</button></div>' +
-      '<label class="setting"><span>' + U.tr('New words per day', 'Nouveaux mots par jour') + '</span><input type="number" min="0" max="50" value="' + s.newPerDay + '" data-k="newPerDay"></label>' +
-      '<label class="setting"><span>' + U.tr('Daily goal (minutes)', 'Objectif quotidien (minutes)') + '</span><input type="number" min="10" max="240" step="5" value="' + s.goalMin + '" data-k="goalMin"></label>' +
+      '<label class="setting"><span>' + U.tr('New words per day', 'Nouveaux mots par jour') + '</span><input type="number" min="0" max="50" value="' + Number(s.newPerDay) + '" data-k="newPerDay"></label>' +
+      '<label class="setting"><span>' + U.tr('Daily goal (minutes)', 'Objectif quotidien (minutes)') + '</span><input type="number" min="10" max="240" step="5" value="' + Number(s.goalMin) + '" data-k="goalMin"></label>' +
       '</div>' +
 
       '<div class="card"><h3>🔔 ' + U.tr('Reminders', 'Rappels') + '</h3>' +
@@ -691,7 +717,7 @@
       '<div class="card"><h3>💾 ' + U.tr('My data', 'Mes données') + '</h3>' +
       '<p class="small muted">' + U.tr('Your progress is saved on this device. Export it to move it to another device (phone ⇄ PC).', 'Ta progression est enregistrée sur cet appareil. Exporte-la pour la transférer (téléphone ⇄ PC).') + '</p>' +
       '<div class="row wrap"><button class="btn" data-export>⬇️ ' + U.tr('Export progress', 'Exporter') + '</button>' +
-      '<label class="btn">⬆️ ' + U.tr('Import progress', 'Importer') + '<input type="file" accept="application/json,.json" data-import hidden></label>' +
+      '<button class="btn" data-import-btn>⬆️ ' + U.tr('Import progress', 'Importer') + '</button><input type="file" accept="application/json,.json" data-import hidden>' +
       '<a class="btn" href="#/placement">🧭 ' + U.tr('Redo level test', 'Refaire le test de niveau') + '</a>' +
       '<button class="btn danger" data-reset>🗑️ ' + U.tr('Reset everything', 'Tout réinitialiser') + '</button></div></div>' +
 
@@ -722,13 +748,14 @@
       });
     });
     root.querySelector('[data-test-voice]').addEventListener('click', () => App.Speech.speak('Hello! This is your English voice. Let us practice together.'));
-    root.querySelector('[data-notif]').addEventListener('click', async () => { await App.Reminders.enable(); S.settings(); });
+    root.querySelector('[data-notif]').addEventListener('click', async () => { await App.Reminders.enable(); if (root.isConnected) { App.runCleanups(); S.settings(); } });
     root.querySelector('[data-ics]').addEventListener('click', () => App.Reminders.ics());
     const ib = root.querySelector('[data-install]');
     if (ib) ib.addEventListener('click', App.install);
     root.querySelector('[data-export]').addEventListener('click', () => {
       U.download('det-booster-progress-' + U.dateKey() + '.json', JSON.stringify(App.state), 'application/json');
     });
+    root.querySelector('[data-import-btn]').addEventListener('click', () => root.querySelector('[data-import]').click());
     root.querySelector('[data-import]').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
@@ -737,8 +764,13 @@
         try {
           const data = JSON.parse(reader.result);
           if (!data || data.v !== 1 || typeof data.cards !== 'object') throw new Error('bad file');
+          const clean = App.sanitizeState(data);
+          // Dry run on the cleaned state before replacing anything.
+          const prev = App.state;
+          App.state = clean;
+          try { App.Score.estimate(); App.SRS.stats(); App.streak(); } finally { App.state = prev; }
           if (!confirm('Replace your current progress with this file? — Remplacer ta progression actuelle ?')) return;
-          App.state = App.sanitizeState(data);
+          App.state = clean;
           App.save(true);
           App.applySettings();
           App.toast('✅ Progress imported — progression importée !', 'good');

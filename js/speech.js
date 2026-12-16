@@ -78,7 +78,8 @@
       rec.maxAlternatives = 1;
       let committed = ''; // text from previous recognition sessions (continuous mode restarts)
       let sessionFinal = '';
-      let stopped = false, fatal = false, finished = false;
+      let stopped = false, fatal = false, finished = false, aborted = false;
+      const restarts = [];
       listening++;
 
       // Join results, skipping cumulative duplicates (an Android Chrome quirk).
@@ -113,12 +114,18 @@
       rec.onend = () => {
         committed = (committed + ' ' + sessionFinal).trim();
         sessionFinal = '';
-        if (opts.continuous && !stopped && !fatal) {
-          try { rec.start(); return; } catch (err) { /* fall through and finish */ }
+        if (opts.continuous && !stopped && !fatal && !aborted) {
+          const now = Date.now();
+          restarts.push(now);
+          while (restarts.length && now - restarts[0] > 3000) restarts.shift();
+          if (restarts.length <= 5) { // avoid a tight restart loop when the mic is busy
+            try { rec.start(); return; } catch (err) { /* fall through and finish */ }
+          }
         }
         if (finished) return;
         finished = true;
         listening = Math.max(0, listening - 1);
+        if (aborted) return; // the screen was left: do not report a result
         if (opts.onEnd) opts.onEnd(committed);
       };
       try { rec.start(); }
@@ -126,12 +133,14 @@
         listening = Math.max(0, listening - 1);
         finished = true;
         if (opts.onError) opts.onError('start-failed');
-        if (opts.onEnd) setTimeout(() => opts.onEnd(''), 0);
         return null;
       }
       return {
         stop() { stopped = true; try { rec.stop(); } catch (err) { /* ignore */ } },
-        abort() { stopped = true; try { rec.abort(); } catch (err) { /* ignore */ } }
+        abort() {
+          stopped = true; aborted = true;
+          if (!finished) { finished = true; listening = Math.max(0, listening - 1); }
+          try { rec.abort(); } catch (err) { /* ignore */ } }
       };
     },
 

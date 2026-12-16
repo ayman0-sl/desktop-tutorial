@@ -40,11 +40,14 @@
   App.refreshHeader = function () {
     const st = App.state;
     if (!st) return;
+    try { drawHeader(); } catch (e) { console.error(e); }
+  };
+  function drawHeader() {
     const est = App.Score.estimate();
     document.getElementById('h-streak').textContent = '🔥 ' + App.streak();
     document.getElementById('h-xp').textContent = '⭐ ' + App.levelInfo().lvl;
     document.getElementById('h-score').textContent = '🎯 ' + (est ? est.score : '—');
-  };
+  }
 
   App.applySettings = function () {
     document.body.classList.toggle('no-fr', !App.state.settings.showFR);

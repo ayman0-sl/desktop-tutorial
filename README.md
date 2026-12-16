@@ -10,8 +10,8 @@ Application **web installable (PWA)** pour apprendre l'anglais vite et préparer
 | 🧭 Test de niveau | 15 questions adaptatives → niveau CEFR + score DET estimé | Test adaptatif |
 | 🃏 Cartes (Words) | 200 mots A1→C1 avec image (emoji), audio, traduction, exemple | Répétition espacée (SM-2) + rappel actif (taper le mot) |
 | 🎙️ Shadowing (Speak) | Écouter → répéter → le micro vérifie mot par mot | Shadowing, feedback immédiat |
-| 🎯 DET | 9 formats réels avec chronomètre : Read and Select, Read and Complete, Listen and Type, Read Aloud, Write/Speak About the Photo, Read Then Write/Speak, Interactive Reading | Pratique au format exact du test, entrelacement |
-| 🏁 Test blanc | 12 exercices adaptatifs, score /160 + 4 sous-scores (Literacy, Comprehension, Conversation, Production) | Simulation d'examen |
+| 🎯 DET | 11 formats proches du vrai test avec chronomètre : Read and Select, Read and Complete, Listen and Type, Read Aloud, Write/Speak About the Photo, Read Then Write/Speak, Interactive Reading (simplifié), Writing Sample, Speaking Sample | Pratique au format du test, entrelacement |
+| 🏁 Mini test blanc | 14 exercices adaptatifs (~35 min ; le vrai DET dure ~1 h), score /160 + 4 sous-scores | Simulation d'examen |
 | 📖 Histoires | 8 histoires A1→C1, lecture audio phrase par phrase, chaque mot cliquable → traduction | Input compréhensible |
 | 📊 Stats | Score estimé, série 🔥, XP ⭐, temps par jour, vocabulaire maîtrisé | Motivation, suivi |
 | 🔔 Rappels | Notifications + rappel quotidien dans le calendrier (.ics) | Habitude quotidienne |
@@ -50,7 +50,7 @@ js/data/vocab.js      200 mots + faux mots (Read and Select)
 js/data/content.js    phrases, photos, sujets, textes, histoires, conseils
 js/core.js            état, répétition espacée, score, XP, rappels, analyse de texte
 js/speech.js          voix (TTS), reconnaissance vocale, enregistrement
-js/tasks.js           les 9 exercices DET
+js/tasks.js           les 11 exercices DET
 js/screens.js         écrans (accueil, cartes, oral, DET, test blanc, histoires, stats, réglages)
 js/app.js             routeur, alertes, installation, service worker
 sw.js                 mode hors ligne
